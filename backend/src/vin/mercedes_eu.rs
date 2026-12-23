@@ -93,6 +93,7 @@ mod tests {
     #[test]
     fn a_european_w211_is_named_from_its_model_number() {
         let vin = VIN::new("WDB2110071A000001").unwrap();
+        assert_eq!(vin.get_vehicle_make().unwrap(), "Mercedes-Benz");
         assert_eq!(vin.get_vehicle_model().unwrap(), "E-Class W211 E 200 CDI");
         assert_eq!(vin.get_engine_model().unwrap(), "OM646");
         assert!(vin.get_model_year().is_err());

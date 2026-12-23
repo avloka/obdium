@@ -179,6 +179,10 @@ impl VIN {
     }
 
     pub fn get_vehicle_make(&self) -> Result<String, Error> {
+        // NHTSA lists no single make for these, so it can't say.
+        if self.mercedes_baumuster().is_some() {
+            return Ok("Mercedes-Benz".to_string());
+        }
         let make_id = self.get_make_id()?;
         self.lookup_name_from_id("Make", make_id)
     }
