@@ -5,6 +5,7 @@ edition = "2021"
 
 [dependencies]
 serialport = "4.7.1"
+libloading = "0.8"
 xz2 = { version = ">=0.1.7", features = ["static"] }
 sqlite = { version = "0.37.0", features = ["bundled"] }
 chrono = "0.4.41"

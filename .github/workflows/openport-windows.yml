@@ -2,17 +2,40 @@ name: openport windows build
 
 on:
   push:
-    branches: [openport-bridge]
+    branches: [openport-bridge, openport-native]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  driver:
+    runs-on: ubuntu-latest
+    steps:
+      - name: build openport-j2534 (64-bit DLL) from a reviewed commit
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64
+          git clone https://github.com/bisak/openport-j2534.git
+          cd openport-j2534
+          git checkout --detach 343fc1b
+          make CC=x86_64-w64-mingw32-gcc
+          mkdir ../out
+          cp build/win64/openport-j2534-64.dll LICENSE NOTICE ../out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openport-driver
+          path: out
+
   windows:
+    needs: driver
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: openport-driver
+          path: backend/j2534
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-node@v4
         with:

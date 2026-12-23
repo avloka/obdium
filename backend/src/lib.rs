@@ -5,6 +5,7 @@ pub mod explain;
 pub mod mcp;
 pub mod mid;
 pub mod obd;
+mod openport;
 mod pid;
 mod replay;
 mod response;

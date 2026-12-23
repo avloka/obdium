@@ -10,6 +10,7 @@ use thiserror::Error;
 use crate::cmd::{Command, CommandType};
 use crate::response::Response;
 use crate::scalar::{Scalar, Unit, UnitPreferences};
+use crate::openport::OPENPORT_PORT_NAME;
 use crate::tcp_port::{open_port, BRIDGE_PORT_NAME};
 use crate::vin::VIN;
 use crate::MODE22_PIDS_DB_PATH;
@@ -474,6 +475,7 @@ impl OBD {
         }
 
         let mut names = tidy_port_names(names);
+        names.push(OPENPORT_PORT_NAME.to_string());
         names.push(BRIDGE_PORT_NAME.to_string());
         names
     }

@@ -1,0 +1,12 @@
+{
+  "bundle": {
+    "resources": [
+      "./data/vpic.sqlite.xz",
+      "./data/code-descriptions.sqlite",
+      "./data/model-pids.sqlite",
+      "./j2534/openport-j2534-64.dll",
+      "./j2534/LICENSE",
+      "./j2534/NOTICE"
+    ]
+  }
+}

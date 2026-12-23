@@ -2,6 +2,7 @@
 //! ELM327-style program on this PC (e.g. tools/openport-bridge) without a
 //! virtual COM port driver.
 
+use crate::openport::{OpenportPort, OPENPORT_PORT_NAME};
 use serialport::{ClearBuffer, DataBits, FlowControl, Parity, SerialPort, StopBits};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream};
@@ -11,12 +12,15 @@ pub const TCP_PREFIX: &str = "tcp://";
 /// Where the Openport bridge listens. Always offered in the port list.
 pub const BRIDGE_PORT_NAME: &str = "tcp://127.0.0.1:35000";
 
-/// Opens `name` as a TCP link if it starts with `tcp://`, else as a serial port.
+/// Opens `name` as the built-in Openport link, as a TCP link if it starts with `tcp://`, else as a serial port.
 pub(crate) fn open_port(
     name: &str,
     baud_rate: u32,
     timeout: Duration,
 ) -> serialport::Result<Box<dyn SerialPort>> {
+    if name == OPENPORT_PORT_NAME {
+        return Ok(Box::new(OpenportPort::new(baud_rate, timeout)));
+    }
     match name.strip_prefix(TCP_PREFIX) {
         Some(address) => Ok(Box::new(TcpPort::open(name, address, baud_rate, timeout)?)),
         None => serialport::new(name, baud_rate)
