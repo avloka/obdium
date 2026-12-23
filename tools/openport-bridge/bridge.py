@@ -171,6 +171,21 @@ class Elm:
         self.echo, self.linefeeds, self.headers, self.spaces = True, True, False, True
         self.protocol = 0      # what the app asked for (0 = auto)
         self.active = None     # protocol we are connected on
+        self._forget_car()
+
+    def _forget_car(self):
+        self.masks = {}        # service 01 "supported PIDs" bitmaps, by base PID
+        self.ecus = set()      # who answered 0100
+
+    def _unsupported(self, pid):
+        """True only if the car's own bitmaps say it does not have this PID."""
+        if pid == 0:
+            return False
+        base = (pid - 1) // 32 * 32
+        # The last bit of each bitmap says whether the next one exists.
+        if any(b in self.masks and not self.masks[b] & 1 for b in range(0, base, 32)):
+            return True
+        return base in self.masks and not self.masks[base] >> (31 - (pid - 1 - base)) & 1
 
     def handle(self, line):
         """Takes one command, returns the text to write back (with prompt)."""
@@ -209,6 +224,7 @@ class Elm:
             if digit not in "0123456789":
                 return ["?"]
             self.protocol, self.active = int(digit), None
+            self._forget_car()
             return ["OK"]
         if arg.startswith(("AT", "ST", "AL", "CAF", "M")):   # timing etc.: harmless
             return ["OK"]
@@ -247,7 +263,18 @@ class Elm:
                 self.car.disconnect()
                 return ["UNABLE TO CONNECT"]
 
+        mode01 = len(request) == 2 and request[0] == 0x01
+        if mode01 and self._unsupported(request[1]):
+            return ["NO DATA"]          # instant: no need to ask the car
+
         replies = self._request(request)
+        if mode01 and replies and request[1] % 32 == 0:
+            mask = 0
+            for _, payload in replies:
+                mask |= int.from_bytes(payload[2:6].ljust(4, b"\0"), "big")
+            self.masks[request[1]] = mask
+            if request[1] == 0:
+                self.ecus = {can_id for can_id, _ in replies}
         if not replies:
             return ["NO DATA"]
         out = []
@@ -289,6 +316,8 @@ class Elm:
                 continue                                # late reply to old request
             replies.append((can_id, payload))
             deadline = time.monotonic() + 0.1           # give other ECUs a moment
+            if sid == 0x01 and self.ecus and self.ecus <= {i for i, _ in replies}:
+                break                                   # everyone has answered
         return replies
 
 
