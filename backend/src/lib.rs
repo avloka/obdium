@@ -15,6 +15,7 @@ pub mod survey;
 pub mod tp20;
 pub mod maker;
 pub mod mcp;
+pub mod mercedes_modules;
 pub mod mid;
 pub mod obd;
 mod pid;

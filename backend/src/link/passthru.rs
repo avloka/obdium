@@ -639,6 +639,8 @@ impl Elm {
         let sid = request[0];
         // Replies repeat the PID (two bytes in service 22): match on it too.
         let end = if sid == 0x22 { 3 } else { 2 };
+        // KWP2000's fault list (18) answers with a count, not the request.
+        let end = if sid == 0x18 { 1 } else { end };
         let pid = &request[1..end.min(request.len())];
         let ecus = self.ecus.clone();
         let cable = self.cable()?;

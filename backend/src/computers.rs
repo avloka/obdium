@@ -102,7 +102,8 @@ fn settings(request: &Request, protocol: char) -> Option<BTreeMap<Setting, Strin
     Some(set)
 }
 
-fn read_reply(raw: &str, request: &Request) -> Reply {
+/// Every message this computer sent, whole.
+pub(crate) fn payloads(raw: &str, request: &Request) -> Vec<Vec<u8>> {
     let header = if request.from.len() == 8 { 4 } else { 1 };
     // Only this computer's lines, with its address written the short way and
     // the second address taken out.
@@ -117,6 +118,10 @@ fn read_reply(raw: &str, request: &Request) -> Reply {
         lines.push_str(&tokens[skip.min(tokens.len())..].join(" "));
         lines.push('\r');
     }
+    whole_messages(&lines).into_iter().map(|(_, payload, _)| payload).collect()
+}
+
+fn read_reply(raw: &str, request: &Request) -> Reply {
     let code: Vec<u8> = (0..request.code.len() / 2)
         .filter_map(|i| u8::from_str_radix(&request.code[i * 2..i * 2 + 2], 16).ok())
         .collect();
@@ -124,7 +129,7 @@ fn read_reply(raw: &str, request: &Request) -> Reply {
     // What the answer repeats of the request. Faults (19) repeat only which
     // report it is: the mask asked for comes back as the one it has.
     let repeated = if code.first() == Some(&0x19) { 1 } else { code.len().saturating_sub(1) };
-    for (_, payload, _) in whole_messages(&lines) {
+    for payload in payloads(raw, request) {
         match payload.as_slice() {
             [0x7F, ..] => reply = Reply::Refused,
             [service, rest @ ..]

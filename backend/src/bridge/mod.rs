@@ -6,6 +6,7 @@ pub mod learn;
 pub mod maker;
 pub mod mcp;
 pub mod mcp_clients;
+pub mod modules;
 pub mod recordings;
 pub mod spaces;
 

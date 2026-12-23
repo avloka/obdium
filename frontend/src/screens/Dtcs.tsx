@@ -44,6 +44,7 @@ import { connection } from "../state/connection";
 import { settings } from "../state/settings";
 import { reportMatches, useSearchQuery } from "../state/ui";
 import { emit, openInBrowser } from "../tauri";
+import { AllModules } from "./AllModules";
 import { Screen } from "./Screen";
 
 const FILTERS = [
@@ -148,6 +149,7 @@ export function Dtcs() {
           <NotConnected>Connect to your car to read its trouble codes. To look up a code without a car, type it in the search box.</NotConnected>
         ))}
       <div id="dtc-list" className="dtc-list fades" ref={listRef}>
+        {/W211/.test(carName() ?? "") && query === "" && <AllModules canScan={connected && !quiet && !s.scanning && !s.clearing} />}
         {visible.map((dtc) => (
           <DtcRow key={rowId(dtc)} dtc={dtc} open={s.openRows.has(rowId(dtc))} hideAi={hideAi} popupCode={popupCode} />
         ))}
