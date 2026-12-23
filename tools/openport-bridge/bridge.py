@@ -257,6 +257,8 @@ class Elm:
 
     def _request(self, request):
         sid = request[0]
+        # Replies repeat the PID (two bytes in service 22): match on it too.
+        echo = request[1:3] if sid == 0x22 else request[1:2]
         self.car.clear_rx()
         try:
             self.car.send(FUNCTIONAL_ID, request)
@@ -267,7 +269,7 @@ class Elm:
 
         replies = []
         now = time.monotonic()
-        deadline, hard_stop = now + 1.0, now + 8.0
+        deadline, hard_stop = now + 0.3, now + 8.0      # ECUs answer within ~50 ms
         while time.monotonic() < min(deadline, hard_stop):
             msg = self.car.read(20)
             if msg is None:
@@ -282,7 +284,8 @@ class Elm:
                 if payload[2] == 0x78:                  # "busy, please wait"
                     deadline = time.monotonic() + 5.0
                     continue
-            elif not payload or payload[0] != sid + 0x40:
+            elif (not payload or payload[0] != sid + 0x40
+                  or payload[1:1 + len(echo)] != echo):
                 continue                                # late reply to old request
             replies.append((can_id, payload))
             deadline = time.monotonic() + 0.1           # give other ECUs a moment
