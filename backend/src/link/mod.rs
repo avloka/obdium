@@ -3,6 +3,7 @@
 //! this speaks the same ELM327 commands and does not care which it is.
 
 mod ble;
+mod passthru;
 mod wifi;
 
 use std::io::{Read, Write};
@@ -12,6 +13,7 @@ use serialport::SerialPort;
 
 pub use ble::scan as scan_bluetooth;
 pub use wifi::scan as scan_wifi;
+pub use passthru::detect as detect_passthru;
 
 /// An open line to an adapter.
 ///
@@ -85,13 +87,15 @@ impl Link for DemoLink {
     fn clear(&mut self) {}
 }
 
-/// Where an adapter is. Written as `COM3`, `wifi:192.168.0.10:35000` or
-/// `ble:<device id>`, which is what the app passes around and remembers.
+/// Where an adapter is. Written as `COM3`, `wifi:192.168.0.10:35000`,
+/// `ble:<device id>` or `passthru`, which is what the app passes around and remembers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Address {
     Serial(String),
     Wifi { host: String, port: u16 },
     Bluetooth(String),
+    /// A PassThru (J2534) cable: the Openport.
+    Passthru,
 }
 
 pub const WIFI_PORT: u16 = 35000;
@@ -101,6 +105,9 @@ impl Address {
     /// address, with or without a port. Anything else is a serial port name.
     pub fn parse(text: &str) -> Self {
         let text = text.trim();
+        if text == "passthru" {
+            return Self::Passthru;
+        }
         if let Some(id) = text.strip_prefix("ble:") {
             return Self::Bluetooth(id.to_string());
         }
@@ -129,6 +136,7 @@ impl Address {
                 .map_err(std::io::Error::from),
             Self::Wifi { host, port } => Ok(Box::new(wifi::WifiLink::open(host, *port)?)),
             Self::Bluetooth(id) => Ok(Box::new(ble::BleLink::open(id)?)),
+            Self::Passthru => Ok(Box::new(passthru::PassthruLink::open()?)),
         }
     }
 }
@@ -139,6 +147,7 @@ impl std::fmt::Display for Address {
             Self::Serial(name) => f.write_str(name),
             Self::Wifi { host, port } => write!(f, "wifi:{host}:{port}"),
             Self::Bluetooth(id) => write!(f, "ble:{id}"),
+            Self::Passthru => f.write_str("passthru"),
         }
     }
 }
@@ -153,7 +162,7 @@ mod tests {
 
     #[test]
     fn addresses_survive_being_written_and_read() {
-        for text in ["COM3", "/dev/ttyUSB0", "/dev/cu.OBDII", "wifi:192.168.0.10:35000", "ble:AA:BB:CC:DD:EE:FF"] {
+        for text in ["passthru", "COM3", "/dev/ttyUSB0", "/dev/cu.OBDII", "wifi:192.168.0.10:35000", "ble:AA:BB:CC:DD:EE:FF"] {
             assert_eq!(Address::parse(text).to_string(), text);
         }
     }

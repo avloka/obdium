@@ -76,6 +76,7 @@ pub enum AdapterKind {
     Serial,
     Wifi,
     Bluetooth,
+    Passthru,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -702,6 +703,16 @@ impl OBD {
                 is_elm: false,
             }
         }));
+        // First, so a plugged in cable is the one picked by itself.
+        if let Some(plugged_in) = link::detect_passthru() {
+            found.insert(0, SerialPortCandidate {
+                name: Address::Passthru.to_string(),
+                kind: AdapterKind::Passthru,
+                label: Some("Openport 2.0 (PassThru)".to_string()),
+                baud_rate: None,
+                is_elm: plugged_in,
+            });
+        }
         found.sort_by_key(|adapter| match (adapter.is_elm, adapter.kind) {
             (true, _) => 0,
             (false, AdapterKind::Bluetooth) => 1,

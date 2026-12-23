@@ -23,10 +23,11 @@ export const PROTOCOLS: { value: string; label: string }[] = [
 export const DEMO_PORT = "DEMO MODE";
 
 /** "serial" is USB, or Bluetooth paired as a COM port. */
-export type AdapterKind = "serial" | "wifi" | "bluetooth";
+export type AdapterKind = "serial" | "wifi" | "bluetooth" | "passthru";
 
 /** Follows `Address::parse` in backend/src/link/mod.rs. */
 export function adapterKind(port: string): AdapterKind {
+  if (port === "passthru") return "passthru";
   if (port.startsWith("ble:")) return "bluetooth";
   if (port.startsWith("wifi:") || /^\d{1,3}(\.\d{1,3}){3}(:\d+)?$/.test(port.trim())) return "wifi";
   return "serial";
@@ -36,6 +37,8 @@ export function adapterKind(port: string): AdapterKind {
 export function portLabel(port: string): string {
   if (port === DEMO_PORT) return "Demo mode";
   switch (adapterKind(port)) {
+    case "passthru":
+      return "Openport 2.0";
     case "wifi":
       return `Wi-Fi ${port.replace(/^wifi:/, "").replace(/:35000$/, "")}`;
     case "bluetooth":

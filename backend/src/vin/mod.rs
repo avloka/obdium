@@ -1,5 +1,6 @@
 mod attributes;
 mod element_ids;
+mod mercedes_eu;
 mod parser;
 mod pattern;
 mod schema;

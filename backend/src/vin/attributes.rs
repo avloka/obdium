@@ -54,6 +54,15 @@ impl VIN {
     // Based off of NHTSA's ModelYear2 MS SQL Server procedure.
     pub fn get_model_year(&self) -> Result<i32, Error> {
         let vin = self.get_vin();
+        // Here the 10th character is the steering side. Say nothing rather
+        // than a wrong year.
+        if self.mercedes_baumuster().is_some() {
+            return Err(Error::InvalidCharacter {
+                ch: vin.chars().nth(9).unwrap_or('\0'),
+                pos: 9,
+                msg: "This VIN does not say the model year.",
+            });
+        }
         let pos10 = vin.chars().nth(9).unwrap_or('\0');
 
         let mut model_year = match pos10 {
@@ -103,6 +112,9 @@ impl VIN {
     }
 
     pub fn get_engine_model(&self) -> Result<String, Error> {
+        if let Some((_, engine)) = self.mercedes_baumuster().and_then(|car| car.variant) {
+            return Ok(engine.to_string());
+        }
         self.get_attribute_id_from_pattern::<String>(ElementId::EngineModel)
     }
 
@@ -145,6 +157,9 @@ impl VIN {
     }
 
     pub fn get_vehicle_model(&self) -> Result<String, Error> {
+        if let Some(car) = self.mercedes_baumuster() {
+            return Ok(car.model());
+        }
         let model_id = self.get_model_id()?;
         self.lookup_name_from_id("Model", model_id)
     }

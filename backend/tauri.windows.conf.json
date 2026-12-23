@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/1",
+  "bundle": {
+    "resources": [
+      "./data/vpic.sqlite.xz",
+      "./data/code-descriptions.sqlite",
+      "./data/maker-readings.sqlite",
+      "./data/requests.json",
+      "./j2534/openport-j2534-64.dll",
+      "./j2534/LICENSE",
+      "./j2534/NOTICE"
+    ]
+  }
+}

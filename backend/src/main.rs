@@ -94,6 +94,7 @@ fn connect_obd(window: &WebviewWindow, port: String, baud_rate: u32, protocol: u
                         Address::Wifi { host, .. } => format!(
                             "Nothing answered at {host}. Check that this computer has joined the adapter's Wi-Fi network."
                         ),
+                        Address::Passthru => "Could not open the Openport. Check that its USB cable is plugged in and that no other program is using it.".to_string(),
                         Address::Bluetooth(_) => "Could not reach the Bluetooth adapter. Check that it has power, that Bluetooth is on, and that your phone is not connected to it.".to_string(),
                     },
                     obdium::obd::Error::InvalidProtocol(_) => format!("Could not connect. {error}"),
