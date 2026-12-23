@@ -1,0 +1,23 @@
+name: passthru logger
+on:
+  push:
+    branches: [passthru-logger]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-i686 gcc-mingw-w64-x86-64
+      - run: tools/passthru-logger/build.sh && tools/passthru-logger/test/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: passthru-logger, path: tools/passthru-logger/dist }
+      - uses: actions/upload-artifact@v4
+        with: { name: test-build, path: tools/passthru-logger }
+  test:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: test-build, path: logger }
+      - run: ./logger/test/windows.ps1
+        shell: powershell
