@@ -6,7 +6,7 @@ use obdium::vin::VIN;
 use obdium::OBD;
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use tauri::{Emitter, Listener, WebviewWindow};
 
 use super::for_connection;
@@ -55,6 +55,17 @@ fn scan(window: &WebviewWindow, obd: &Mutex<OBD>, this: u32) -> Option<&'static 
     if vin.and_then(|vin| vin.mercedes_baumuster()).is_none_or(|car| car.series != "211") {
         return Some("This scan only knows the Mercedes E-Class W211 so far.");
     }
+    lock().wake_units();
+    let problem = read_all(window, &lock, this);
+    lock().release_units();
+    problem
+}
+
+fn read_all<'a>(
+    window: &WebviewWindow,
+    lock: &impl Fn() -> MutexGuard<'a, OBD>,
+    this: u32,
+) -> Option<&'static str> {
     let mut answered = false;
     for (index, module) in W211.iter().enumerate() {
         if SCAN.load(Ordering::SeqCst) != this {

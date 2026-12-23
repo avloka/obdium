@@ -3,7 +3,9 @@
 //! These cars speak KWP2000 on CAN, each unit at its own pair of ids. Only
 //! requests that read are ever sent: ask who the unit is (1A 86 or 1A 87) and
 //! ask for its faults (18 02 FF 00). Some units first need a diagnostic
-//! session (10 92, closed with 10 81). Nothing is cleared, written or actuated.
+//! session (10 92, closed with 10 81). Before the first unit the car is woken
+//! the way the factory tool does it: 10 92 to the id every unit hears.
+//! Nothing is cleared, written or actuated.
 
 use serde::Serialize;
 
@@ -59,6 +61,25 @@ pub const W211: &[Module] = &[
     in_session("ASSYST PLUS service system", "79C", "79D", "1A86"),
 ];
 
+/// The id every unit listens on, and one for the reply that never comes.
+const EVERYONE: &str = "01C";
+const NOBODY: &str = "01D";
+
+/// Bits 5 and 6 say whether the fault is there now, bit 7 that it asks for a
+/// warning light (KWP2000, DaimlerChrysler requirements).
+fn status(byte: u8) -> String {
+    let state = match byte & 0x60 {
+        0x20 => "Stored",
+        0x60 => "Current and stored",
+        _ => return format!("Status {byte:02X}"),
+    };
+    if byte & 0x80 == 0 {
+        state.to_string()
+    } else {
+        format!("{state}, warning light requested")
+    }
+}
+
 /// Own wording, for codes that have been checked on a car.
 fn description(to: &str, code: &str) -> Option<&'static str> {
     Some(match (to, code) {
@@ -98,12 +119,7 @@ fn faults(to: &str, payload: &[u8]) -> Option<Vec<Fault>> {
             .chunks(3)
             .map(|record| {
                 let code = format!("{:02X}{:02X}", record[0], record[1]);
-                let status = match record[2] {
-                    0x20 => "Stored".to_string(),
-                    0x60 => "Current and stored".to_string(),
-                    other => format!("Status {other:02X}"),
-                };
-                Fault { description: description(to, &code), code, status }
+                Fault { description: description(to, &code), code, status: status(record[2]) }
             })
             .collect(),
     )
@@ -140,6 +156,29 @@ impl OBD {
             .find(|payload| payload.first() == Some(&(service + 0x40)))
     }
 
+    fn tell_everyone(&mut self, code: &str) {
+        let request = Request {
+            to: EVERYONE.into(),
+            from: NOBODY.into(),
+            extended: String::new(),
+            tester: String::new(),
+            code: code.into(),
+        };
+        self.ask_computer_raw(&request);
+    }
+
+    /// Wakes the units that sleep. Nobody answers; the factory tool sends it
+    /// twice.
+    pub fn wake_units(&mut self) {
+        self.tell_everyone("1092");
+        self.tell_everyone("1092");
+    }
+
+    /// Ends what `wake_units` started.
+    pub fn release_units(&mut self) {
+        self.tell_everyone("1081");
+    }
+
     pub fn read_unit(&mut self, module: &Module) -> Found {
         let session = module.session && self.ask_unit(module, "1092").is_some();
         let ident = self.ask_unit(module, module.ident);
@@ -169,6 +208,15 @@ mod tests {
         assert_eq!(faults("563", &[0x58, 0]).unwrap(), []);
         assert_eq!(faults("563", &[0x58, 1, 0x90]), None);
         assert_eq!(faults("563", &[0x7F, 0x18, 0x11]), None);
+    }
+
+    #[test]
+    fn reads_status_bits() {
+        assert_eq!(status(0x20), "Stored");
+        assert_eq!(status(0x60), "Current and stored");
+        assert_eq!(status(0xE0), "Current and stored, warning light requested");
+        assert_eq!(status(0x30), "Stored");
+        assert_eq!(status(0x40), "Status 40");
     }
 
     #[test]
