@@ -5,6 +5,7 @@ import { PrototypeApp as App } from "../prototype/shell/PrototypeApp";
 import { loadLibrary } from "../prototype/shell/library";
 import { autoConnect } from "./state/connection";
 import { applyStartupSettings } from "./state/settings";
+import { checkForUpdate } from "./state/update";
 import { emit } from "./tauri";
 
 import "../prototype/styles";
@@ -22,3 +23,4 @@ emit("frontend-loaded");
 emit("get-serial-ports");
 emit("get-connection-status");
 autoConnect();
+void checkForUpdate(true);

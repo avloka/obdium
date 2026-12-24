@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+# One release at a time, so an older build never ends up as the newest.
+concurrency:
+  group: openport-release
+
 jobs:
   driver:
     runs-on: ubuntu-latest
@@ -30,6 +34,9 @@ jobs:
   windows:
     needs: driver
     runs-on: windows-latest
+    # To publish the release the app updates itself from.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -40,11 +47,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: build installer
+      - name: build and sign installer
         working-directory: backend
-        run: npx --yes @tauri-apps/cli@2 build --bundles nsis
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          # The number shown under About.
+          npm --prefix ../frontend version 2.0.${{ github.run_number }} --no-git-tag-version
+          echo '{"version":"2.0.${{ github.run_number }}"}' > version.json
+          npx --yes @tauri-apps/cli@2 build --bundles nsis --config version.json
       - uses: actions/upload-artifact@v4
         with:
           name: obdium-openport-windows
           path: backend/target/release/bundle/nsis/*.exe
           if-no-files-found: error
+      - name: publish the release the app updates from
+        if: github.ref == 'refs/heads/alterra-passthru'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 2.0.${{ github.run_number }}
+        run: |
+          cd backend/target/release/bundle/nsis
+          setup=$(ls *.exe)
+          jq -n --arg v "$VERSION" --rawfile sig "$setup.sig" \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/openport-v$VERSION/$setup" \
+            '{version: $v, platforms: {"windows-x86_64": {signature: $sig, url: $url}}}' > latest.json
+          gh release create "openport-v$VERSION" "$setup" latest.json \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "OBDium Openport $VERSION" --notes "Built from $GITHUB_SHA."

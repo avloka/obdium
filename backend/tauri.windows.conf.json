@@ -9,6 +9,15 @@
       "./j2534/openport-j2534-64.dll",
       "./j2534/LICENSE",
       "./j2534/NOTICE"
-    ]
+    ],
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENDMDU5NDBDOUQyOUU0RkQKUldUOTVDbWRESlFGekdxRDNVS3FmbE41S2IybGpQd0ZITWVFQ3NmSWp5SWZ2aldtYVN5ZHg4Z3YK",
+      "endpoints": [
+        "https://github.com/avloka/obdium/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

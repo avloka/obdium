@@ -5,6 +5,7 @@ import { scrollFade } from "../lib/scrollFade";
 import { createStore, useStore } from "../lib/store";
 import { findTheme, THEMES, type Theme } from "../lib/themes";
 import { connection } from "../state/connection";
+import { checkForUpdate, installUpdate, update } from "../state/update";
 import { chooseProvider, currentProvider, dtcs } from "../state/dtcs";
 import { saveUnitPreference, settings, updateSettings, type UnitPreferences } from "../state/settings";
 import { reportMatches, useSearchQuery } from "../state/ui";
@@ -326,10 +327,29 @@ export function Settings({ about }: { about?: ReactNode }) {
             </SettingsGroup>
 
             <AiSettings />
+
+            <UpdateSettings />
           </div>
         </div>
       </div>
     </Screen>
+  );
+}
+
+function UpdateSettings() {
+  const { current, newer, busy, message } = useStore(update, (s) => s);
+  let label = "Check for updates";
+  if (busy === "checking") label = "Checking…";
+  else if (busy === "installing") label = "Updating…";
+  else if (newer) label = `Update to ${newer}`;
+  return (
+    <SettingsGroup title="Updates">
+      <SettingsRow label={current ? `Version ${current}` : "Version"} words="update upgrade new" hint={message || "Installs newer builds of this app over this one."}>
+        <button type="button" className="agent-small-btn" disabled={busy !== null} onClick={() => void (newer ? installUpdate() : checkForUpdate())}>
+          {label}
+        </button>
+      </SettingsRow>
+    </SettingsGroup>
   );
 }
 

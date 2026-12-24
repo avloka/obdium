@@ -9,6 +9,7 @@ pub mod mcp_clients;
 pub mod modules;
 pub mod recordings;
 pub mod spaces;
+pub mod update;
 
 use obdium::OBD;
 use once_cell::sync::Lazy;

@@ -39,6 +39,7 @@ http = "1"
 toml_edit = "0.22"
 schemars = "1.2.3"
 anyhow = "1.0.105"
+tauri-plugin-updater = "2"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

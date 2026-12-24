@@ -199,11 +199,22 @@ fn dashboard_zoom_grows_a_little_when_maximized() {
     assert_eq!(dashboard_zoom(1280.0, 720.0, true), 1.0);
 }
 
+/// The updater reads its settings at startup, and only Windows has them.
+fn updater<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R, Option<serde_json::Value>> {
+    #[cfg(windows)]
+    {
+        return tauri_plugin_updater::Builder::new().build();
+    }
+    #[allow(unreachable_code)]
+    tauri::plugin::Builder::new("updater-off").build()
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())
+        .plugin(updater())
         .setup(|app| {
             let window = app.get_webview_window("main").unwrap();
             if let Ok(Some(monitor)) = window.current_monitor() {
@@ -283,6 +294,9 @@ fn main() {
             set_delete_logs_on_exit,
             look_up_codes,
             show_in_folder,
+            bridge::update::app_version,
+            bridge::update::check_update,
+            bridge::update::install_update,
             bridge::spaces::spaces_library,
             bridge::spaces::spaces_load,
             bridge::spaces::spaces_create,
