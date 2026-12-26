@@ -61,6 +61,14 @@ pub const W211: &[Module] = &[
     in_session("ASSYST PLUS service system", "79C", "79D", "1A86"),
 ];
 
+/// Whether the addresses above are this car's.
+pub fn knows_car(vin: &str) -> bool {
+    crate::vin::VIN::new(vin)
+        .ok()
+        .and_then(|vin| vin.mercedes_baumuster())
+        .is_some_and(|car| car.series.ends_with("W211"))
+}
+
 /// The id every unit listens on, and one for the reply that never comes.
 const EVERYONE: &str = "01C";
 const NOBODY: &str = "01D";
@@ -208,6 +216,15 @@ mod tests {
         assert_eq!(faults("563", &[0x58, 0]).unwrap(), []);
         assert_eq!(faults("563", &[0x58, 1, 0x90]), None);
         assert_eq!(faults("563", &[0x7F, 0x18, 0x11]), None);
+    }
+
+    // Made-up serial numbers.
+    #[test]
+    fn scans_only_the_w211() {
+        assert!(knows_car("WDB2110071A000001"));
+        assert!(knows_car("WDB2112061A000001"));
+        assert!(!knows_car("WDB2030071A000001"));
+        assert!(!knows_car("WVWZZZ1KZ6W000001"));
     }
 
     #[test]

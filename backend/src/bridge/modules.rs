@@ -1,8 +1,7 @@
 //! The read-only scan of every control unit, for the Trouble codes screen.
 
-use obdium::mercedes_modules::{Found, W211};
+use obdium::mercedes_modules::{knows_car, Found, W211};
 use obdium::polling::PausePolling;
-use obdium::vin::VIN;
 use obdium::OBD;
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -51,8 +50,8 @@ pub fn listen(window: &Arc<WebviewWindow>, obd: &Arc<Mutex<OBD>>) {
 fn scan(window: &WebviewWindow, obd: &Mutex<OBD>, this: u32) -> Option<&'static str> {
     let _pause = PausePolling::new();
     let lock = || obd.lock().unwrap_or_else(|p| p.into_inner());
-    let vin = lock().get_vin().and_then(|vin| VIN::new(vin.get_vin()).ok());
-    if vin.and_then(|vin| vin.mercedes_baumuster()).is_none_or(|car| car.series != "211") {
+    let vin = lock().get_vin();
+    if !vin.is_some_and(|vin| knows_car(vin.get_vin())) {
         return Some("This scan only knows the Mercedes E-Class W211 so far.");
     }
     lock().wake_units();
